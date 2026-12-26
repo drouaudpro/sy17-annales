@@ -1,4 +1,11 @@
-.tung-button{margin-right:-10px}
+.tung-button{gap:4px;width:72px;margin-right:-10px;padding:0 3px}
+.tung-button i{position:relative;display:block;font-style:normal;width:39px;height:18px;border-radius:20px;opacity:1;background:var(--blue);color:var(--paper);font:800 9px/18px Inter,sans-serif}
+.tung-button i::before{content:'ON';display:block;padding-right:12px}
+.tung-button i::after{content:'';position:absolute;top:3px;right:3px;width:12px;height:12px;background:var(--paper);border-radius:50%;transition:transform .17s}
+.tung-button[aria-checked=false] i{background:var(--muted)}
+.tung-button[aria-checked=false] i::before{content:'OFF';padding:0 0 0 13px}
+.tung-button[aria-checked=false] i::after{transform:translateX(-21px)}
+.tung-button[aria-checked=false] img{filter:grayscale(1);opacity:.64}
 .tung-button span{width:24px;height:28px;overflow:hidden;border-radius:0 0 45% 45%;transform:rotate(-10deg);transition:transform .2s}
 .tung-button img{width:100%;display:block}
 .tung-button:hover span,.tung-button:focus-visible span{transform:rotate(12deg) translateY(-2px)}
@@ -11,4 +18,13 @@
   .tools{gap:4px}.tung-button{margin-right:0}.score{padding-right:8px}
 }
 @media(max-width:400px){.tools{gap:3px}.tung-button{margin-right:0}.score{padding-right:6px}}
-@media(prefers-reduced-motion:reduce){.tung-button span{transition:none}}
+@media(min-width:761px) and (max-width:1180px){
+  header nav{position:static;transform:none}
+}
+@media(min-width:761px) and (max-width:825px){
+  header nav{gap:6px}header nav a{font-size:.87rem}
+}
+@media(max-width:355px){
+  .tung-button{gap:2px;width:65px;padding:0}.tools .score{gap:3px}.tools .ring{display:none}
+}
+@media(prefers-reduced-motion:reduce){.tung-button span,.tung-button i::after{transition:none}}

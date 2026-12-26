@@ -26,7 +26,8 @@ function topbar(tab){
  header.innerHTML=`<div class="wrap bar">
  ${go(year,'<img width="38" height="38" src="assets/logo.svg" alt="">SY17','logo')}
  <nav>${[['annales','book-open','Annales'],['cours','notebook-text','Cours'],['priorites','target','Priorités'],['revoir','bookmark','À revoir']].map(([k,i,l])=>go(k==='annales'?year:k,icon(i,19)+l+(k==='revoir'&&n?`<small>${n}</small>`:''),k===tab?'active':'')).join('')}</nav>
- <div class="tools">${act('progress',`<span class="ring" style="--pct:${total(questions)}%"></span><b>${done(questions)}</b> / 44`,'score','Voir ma progression')}${act('tung','<span><img src="assets/tung.webp" alt=""></span>','plain tung-button',current?'Faire coucou à Tung':'Faire danser Tung')}${act('theme',icon(state.dark?'sun':'moon',20),'plain',state.dark?'Mode clair':'Mode sombre')}</div></div>`
+ <div class="tools">${act('progress',`<span class="ring" style="--pct:${total(questions)}%"></span><b>${done(questions)}</b> / 44`,'score','Voir ma progression')}${act('tung','<span><img src="assets/tung.webp" alt=""></span><i aria-hidden="true"></i>','plain tung-button','Animations de Tung')}${act('theme',icon(state.dark?'sun':'moon',20),'plain',state.dark?'Mode clair':'Mode sombre')}</div></div>`
+ window.Tung?.syncButton()
  warning()
 }
 const randomBtn=()=>act('random',icon('shuffle',18)+'Question aléatoire','btn primary')
@@ -171,7 +172,7 @@ function random(qs){
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('button[data-act]');if(!b)return
  const a=b.dataset.act
- if(a==='tung')window.Tung?.play()
+ if(a==='tung')window.Tung?.toggle()
  if(a==='theme'){state.dark=!state.dark;save();document.documentElement.classList.toggle('dark',state.dark);b.innerHTML=icon(state.dark?'sun':'moon');b.title=state.dark?'Mode clair':'Mode sombre';b.setAttribute('aria-label',b.title)}
  if(a==='progress')location.hash='progression'
  if(a==='random')random(questions)

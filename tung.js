@@ -1,128 +1,52 @@
-// Tung is decorative. Only draw while he's on screen.
 window.Tung=(()=>{
- const trunk=new Image()
- trunk.src='assets/tung.webp'
+ const key='sy17-tung'
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
- const stage=document.createElement('canvas'), ctx=stage.getContext('2d')
+ const {min,max,random}=Math
+ const stage=document.createElement('canvas')
  stage.className='tung-stage'
  stage.setAttribute('aria-hidden','true')
- const {sin,cos,PI,max,min,random}=Math
- const clamp=t=>max(0,min(1,t))
- const ease=t=>1-(1-clamp(t))**3
- const sides=[-1,1]
- const wood=['#682606','#c96521','#ffbd5b','#9c420e','#4c1908']
- function grain(x,y,u,v){
-  const g=ctx.createLinearGradient(x,y,u,v)
-  wood.forEach((c,i)=>g.addColorStop(i/4,c))
-  return g
+ let preference=null
+ try{preference=localStorage.getItem(key)}catch{}
+ const enabled=()=>preference===null?!motion.matches:preference==='on'
+ let timer,frame,scene,loading,version=0,home=false,question,illustration
+ let bag=[],previous=-1
+ function syncButton(){
+  const b=document.querySelector('.tung-button')
+  if(!b)return
+  b.setAttribute('role','switch')
+  b.setAttribute('aria-checked',String(enabled()))
+  b.title=enabled()?'Tung activé · Cliquer pour désactiver':'Tung désactivé · Cliquer pour activer'
  }
- function oval(x,y,w,h,fill){
-  ctx.fillStyle=fill
-  ctx.beginPath()
-  ctx.ellipse(x,y,w,h,0,0,2*PI)
-  ctx.fill()
+ function toggle(){
+  preference=enabled()?'off':'on'
+  try{localStorage.setItem(key,preference)}catch{}
+  syncButton()
+  stop()
+  if(enabled())schedule(0,false)
  }
- function limb(x,y,u,v,r){
-  const a=Math.atan2(v-y,u-x),dx=r*sin(a),dy=-r*cos(a)
-  ctx.lineWidth=r*2
-  ctx.strokeStyle=grain(x+dx,y+dy,x-dx,y-dy)
-  ctx.beginPath()
-  ctx.moveTo(x,y)
-  ctx.lineTo(u,v)
-  ctx.stroke()
- }
- function hand(x,y,turn,side,point=false){
-  ctx.save()
-  ctx.translate(x,y)
-  ctx.rotate(turn)
-  ctx.scale(side,1)
-  for(let i=-1;i<=1;i++)limb(i*2,0,i*(point?2:4),point&&i!==0?-5:i===0?-12:-9,1.8)
-  limb(-2,1,-7,-4,1.9)
-  oval(0,0,5.4,6,grain(-6,0,6,0))
-  ctx.restore()
- }
- function foot(x,y,side,kick){
-  ctx.save()
-  ctx.translate(x,y)
-  ctx.scale(side,1)
-  ctx.rotate(-kick*.52)
-  oval(4,4,11,5,grain(0,-2,0,10))
-  for(let i=0;i<4;i++)oval(10+i*2,6-i*.8,3,3-i*.28,grain(0,2,0,9))
-  ctx.restore()
- }
- function glint(x,y,r){
-  ctx.save()
-  ctx.translate(x,y)
-  ctx.rotate(.2)
-  ctx.fillStyle='#ffae13'
-  ctx.strokeStyle='#fff9dc'
-  ctx.lineWidth=1.5
-  ctx.beginPath()
-  ctx.moveTo(0,-r)
-  for(let i=0;i<4;i++){
-   ctx.quadraticCurveTo(r*.12,-r*.12,r,0)
-   ctx.rotate(PI/2)
+ // Shuffle a full set before reusing a dance, including across site sections.
+ function nextDance(count){
+  if(!bag.length){
+   bag=Array.from({length:count},(_,i)=>i)
+   for(let i=bag.length-1;i>0;i--){
+    const j=Math.floor(random()*(i+1))
+    ;[bag[i],bag[j]]=[bag[j],bag[i]]
+   }
+   if(bag.at(-1)===previous)bag.reverse()
   }
-  ctx.stroke()
-  ctx.fill()
-  ctx.restore()
+  previous=bag.pop()
+  return previous
  }
- function dance(t,duration,variant){
-  // Eight beats, a change of steps halfway through and a hop offstage.
-  const beat=(t-.32)*PI/.41, sway=sin(beat), bounce=cos(beat*2)
-  const mix=ease((t-1.85)/.46), disco=variant?mix:1-mix
-  const enter=ease(t/.45),exit=clamp(1-(duration-t)/.52)
-  const jump=max(0,bounce)*12*(1-disco)+18*sin(exit*PI)
-  const hip=90+9*sway, base=137+4*bounce-jump
-  ctx.save()
-  ctx.translate(0,205*(1-enter+exit**3))
-  oval(90,197,47-jump*.55,6,'#29335026')
-  // Each leg bends towards the outside while the supporting foot stays planted.
-  for(const s of sides){
-   const kick=max(0,-s*sway)**2
-   const x=hip+s*9,y=base-3
-   const u=90+s*(19+kick*14),v=188-20*kick-jump
-   const length=Math.hypot(u-x,v-y)
-   const bend=s*Math.sqrt(max(0,28**2-length**2/4))/length
-   const k=(x+u)/2+bend*(v-y), h=(y+v)/2-bend*(u-x)
-   limb(x,y,k,h,4.7)
-   limb(k,h,u,v,3.8)
-   foot(u,v,s,kick)
-  }
-  ctx.translate(hip,base)
-  ctx.rotate(.16*sin(beat-.6)+.25*(enter-1)+exit*.4)
-  ctx.drawImage(trunk,-23,-106,44,107)
-  for(const s of sides){
-   const up=(1+s*sway)/2
-   const a=disco*(.77-1.75*up)+(1-disco)*(.52+.46*bounce)
-   const b=disco*(1.45-2.63*up)+(1-disco)*(-1.26+.54*sway*s)
-   const x=s*15,y=-40,u=x+s*23*cos(a),v=y+23*sin(a)
-   const wx=u+s*22*cos(b),wy=v+22*sin(b)
-   limb(x,y,u,v,3.6)
-   limb(u,v,wx,wy,3.1)
-   hand(wx,wy,s*(PI/2+b),s,disco>.5)
-  }
-  ctx.restore()
-  if(enter===1&&!exit)for(const s of sides)glint(90+s*58,35+9*s,3+8*max(0,s*sway))
+ function prepare(){
+  if(!loading)loading=import('./tung-3d.js?v=2').then(async module=>{
+   const rig=await module.makeTung(stage)
+   scene={rig,dances:module.dances}
+  }).catch(error=>{
+   loading=null
+   console.warn('Tung 3D indisponible',error)
+  })
+  return loading
  }
- function peek(t,duration,variant){
-  // Pause with just the eyes visible, then pop up for a wave.
-  const rise=40*ease(t/.36)+36*ease((t-.72)/.37)-92*clamp(1-(duration-t)/.4)**2
-  const wave=sin(t*16), lean=sin(t*4)
-  ctx.save()
-  ctx.translate(73,86-rise)
-  if(variant)ctx.scale(-1,1)
-  ctx.rotate(.09*lean-.08)
-  ctx.drawImage(trunk,-29,0,58,139)
-  ctx.restore()
-  const s=variant?-1:1, x=73+42*s
-  const y=114-55*ease((t-.79)/.42)+55*clamp(1-(duration-t)/.55)**2
-  limb(x-19*s,94,x,y+18,4)
-  limb(x,y+18,x+7*wave,y,3.7)
-  hand(x+7*wave,y,.62*wave,s)
-  if(y<70)glint(73-48*s,35,8+3*lean)
- }
-
  // Look for a clear strip above a table or the question panel.
  function ledge(){
   const taken=[]
@@ -148,87 +72,132 @@ window.Tung=(()=>{
    }
   }
  }
- function spot(isPeek){
-  const gap=document.querySelector('main').getBoundingClientRect().left
-  if(isPeek){
+
+ function spot(peek){
+  if(peek){
    const edge=ledge()
-   if(edge)return edge
-   const height=min(66,innerWidth*.15)
-   return {left:innerWidth-height*146/84,top:innerHeight-height,height}
+   if(edge)return {...edge,width:edge.height*146/84}
+   const height=min(83,innerWidth*.19)
+   return {left:innerWidth-height*1.74,top:innerHeight-height,width:height*1.74,height}
   }
-  if(gap<115){
-   // Borrow the illustration area on small screens without moving the card.
+  const main=document.querySelector('main').getBoundingClientRect()
+  const wide=main.left>=148
+  if(home&&!wide&&innerWidth>760){
    const img=document.querySelector('.year:last-child img')
-   if(img){
-    const r=img.getBoundingClientRect(), narrow=innerWidth<=760
-    const height=min(155,r.height*(narrow?1.17:1))
-    if(r.top>0&&r.bottom<=innerHeight&&height>48)
-     return {left:r.left+(r.width-height*180/210)/2,top:r.top+(r.height-height)/2,height,img}
+   const r=img?.getBoundingClientRect()
+   if(r&&r.top>0&&r.bottom<innerHeight&&r.height>93){
+    const height=min(188,r.height*1.18),width=height*1.13
+    return {left:min(innerWidth-width,r.left+(r.width-width)/2),top:r.top+(r.height-height)/2,width,height,img}
    }
   }
-  const height=min(181,max(108,gap*1.12),innerHeight*.42)
-  const left=gap>=115&&variant?3:innerWidth-height*180/210-3
-  return {left,top:innerHeight-height-7,height}
+  const h=min(wide?245:innerWidth<600?155:198,innerHeight*.44)
+  // Score the actual text lines instead of treating a whole card as occupied.
+  const occupied=[]
+  const track=(r,weight)=>{
+   if(r.width&&r.bottom>0&&r.top<innerHeight)occupied.push({r,weight})
+  }
+  const range=document.createRange()
+  const walker=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT)
+  while(walker.nextNode()){
+   if(!walker.currentNode.textContent.trim())continue
+   range.selectNodeContents(walker.currentNode)
+   for(const r of range.getClientRects())track(r,1)
+  }
+  for(const el of document.querySelectorAll('main :is(button,input,textarea,canvas,svg,.scroll,.meter,.number,.mobileqs a,img)')){
+   track(el.getBoundingClientRect(),2)
+  }
+  let best,score=Infinity
+  const limit=max(0,document.querySelector('header').getBoundingClientRect().bottom)
+  for(const height of [h,h*.81,h*.65,h*.54]){
+   const width=height*1.13
+   const candidates=[innerWidth-width+width*.065,-width*.02,main.right-width,main.left]
+   const action=document.querySelector('.intro .primary')?.getBoundingClientRect()
+   if(action&&action.left>width*2)candidates.push(action.left-width-8)
+   for(const left of candidates){
+    for(let top=innerHeight-height-2;top>=limit-4;top-=12){
+     let overlap=0
+     for(const {r,weight} of occupied){
+      const x=max(0,min(left+width*.81,r.right)-max(left+width*.035,r.left))
+      const y=max(0,min(top+height*.99,r.bottom)-max(top+height*.08,r.top))
+      overlap+=x*y*weight
+      if(overlap>=score)break
+     }
+     if(overlap<score){score=overlap;best={left,top,width,height}}
+     if(score===0)return best
+    }
+   }
+  }
+  return best||{top:0,left:0,width:h,height:h}
  }
- let timer,frame,borrowed,home=false,question,last=-Infinity,variant=false
  function stop(){
+  version++
+  clearTimeout(timer)
   cancelAnimationFrame(frame)
   stage.remove()
-  borrowed?.classList.remove('tung-away')
-  borrowed=null
+  illustration?.classList.remove('tung-away')
+  illustration=null
  }
- function schedule(delay){
+ const busy=()=>document.hidden||!enabled()||document.querySelector('dialog[open]')||
+  document.activeElement?.matches('textarea,input,[contenteditable]')
+ function schedule(delay,peek){
   clearTimeout(timer)
-  if(!motion.matches&&!document.hidden)timer=setTimeout(play,delay)
+  if(!enabled()||document.hidden)return
+  prepare()
+  timer=setTimeout(()=>appear(peek,version),delay)
  }
- function play(){
-  if(document.hidden||document.querySelector('dialog[open]')||document.activeElement.matches('textarea,input,[contenteditable]'))return
-  stop()
-  if(home)schedule(50000+random()*45000)
-  else clearTimeout(timer)
-  if(!trunk.naturalWidth||!ctx)return
-  const isPeek=!!question, duration=isPeek?2.85:4.22
-  const {left,top,height,img}=spot(isPeek)
-  const render=isPeek?peek:dance
-  const w=isPeek?146:180,h=isPeek?84:210
-  stage.width=w*2
-  stage.height=h*2
-  Object.assign(stage.style,{left:left+'px',top:top+'px',height:height+'px',width:height*w/h+'px'})
-  ctx.scale(2,2)
-  ctx.lineCap='round'
-  borrowed=img
-  borrowed?.classList.add('tung-away')
+ function later(){
+  if(home&&enabled()&&!document.hidden)schedule(44000+random()*40000,false)
+ }
+ async function appear(peek,token){
+  await prepare()
+  if(token!==version||!scene)return
+  if(busy()){later();return}
+  const {rig,dances}=scene
+  const index=peek?-1:nextDance(dances.length)
+  const duration=peek?2.9:.85+8*dances[index][2]
+  const {left,top,width,height,img}=spot(peek)
+  rig.resize(width,height,peek)
+  Object.assign(stage.style,{left:left+'px',top:top+'px',height:height+'px',width:width+'px'})
+  stage.dataset.dance=peek?'Coucou':dances[index][0]
   document.body.append(stage)
-  variant=!variant
-  last=performance.now()
+  illustration=img
+  img?.classList.add('tung-away')
+  let start
   function tick(now){
-   const t=max(0,(now-last)/1000)
-   if(t>=duration||document.hidden){stop();return}
-   ctx.clearRect(0,0,w,h)
-   render(t,duration,variant)
+   if(token!==version)return
+   start??=now
+   const elapsed=(now-start)/1000
+   if(elapsed>=duration||busy()){stop();later();return}
+   rig.draw(elapsed,index,peek)
    frame=requestAnimationFrame(tick)
   }
-  tick(last)
+  frame=requestAnimationFrame(tick)
  }
  function visit(id,onHome){
   stop()
-  clearTimeout(timer)
-  const changed=id&&id!==question
-  question=id
+  const first=question===undefined&&!home&&!scene
   home=onHome
-  const elapsed=performance.now()-last
-  if(home)schedule(elapsed>20000?1800:45000+random()*35000)
-  else if(changed&&elapsed>15000&&random()<.28)schedule(650+random()*550)
+  question=id
+  schedule(first?860:320,!!id&&random()<.63)
  }
- function pause(){
+ function refresh(){
   stop()
-  clearTimeout(timer)
-  if(home)schedule(45000+random()*35000)
+  syncButton()
+  if(enabled()&&!document.hidden)schedule(550,!!question)
  }
- document.addEventListener('visibilitychange',pause)
- motion.addEventListener('change',pause)
- for(const event of ['scroll','resize','pointerdown','focusin','pagehide']){
-  window.addEventListener(event,stop,{passive:true})
+ window.addEventListener('storage',e=>{
+  if(e.key===key||e.key===null){preference=e.newValue;refresh()}
+ })
+ document.addEventListener('visibilitychange',refresh)
+ motion.addEventListener('change',()=>{if(preference===null)refresh()})
+ window.addEventListener('pagehide',stop)
+ window.addEventListener('pageshow',e=>{if(e.persisted)refresh()})
+ for(const event of ['scroll','resize','pointerdown','focusin']){
+  window.addEventListener(event,()=>{
+   if(!stage.isConnected)return
+   stop()
+   later()
+  },{passive:true})
  }
- return {visit,play}
+ return {visit,toggle,syncButton}
 })()
