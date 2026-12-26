@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 325" font-family="Arial,sans-serif" fill="#192c52" font-size="16" text-anchor="middle">
+<path fill="#f3f7ff" stroke="#21477e" stroke-width="2.5" d="M65 36h360v240H65zM185 36v240"/>
+<path stroke="#8195b4" stroke-dasharray="5 6" d="M305 36v240M185 156h240"/>
+<path fill="#21477e" d="M123 30l12 6-12 6zM296 30l12 6-12 6zM419 145l6 12 6-12zM305 270l-12 6 12 6zM125 270l-12 6 12 6zM59 106l6-12 6 12zM179 106l6-12 6 12z"/>
+<g fill="#2050eb"><circle cx="65" cy="156" r="6"/><circle cx="245" cy="36" r="6"/><circle cx="365" cy="36" r="6"/><circle cx="245" cy="276" r="6"/><circle cx="365" cy="276" r="6"/></g>
+<text x="116" y="161">P₁, D₁</text><text x="245" y="64">P₂, D₂</text><text x="365" y="64">P₃, D₃</text><text x="245" y="258">P₄, D₄</text><text x="365" y="258">P₅, D₅</text>
+<g fill="#435e86" font-size="14"><text x="28" y="100">10 m</text><text x="28" y="220">10 m</text><text x="463" y="100">10 m</text><text x="463" y="220">10 m</text>
+<path stroke="#9aaac5" d="M65 289v-7m120 7v-7m60 7v-7m60 7v-7m60 7v-7m60 7v-7M65 286H425"/>
+<text x="125" y="307">10 m</text><text x="215" y="307">5 m</text><text x="275" y="307">5 m</text><text x="335" y="307">5 m</text><text x="395" y="307">5 m</text></g></svg>
