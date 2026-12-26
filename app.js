@@ -106,7 +106,7 @@ function answer(q){
  }
  return `<div class="answerhead">${icon('book-open')}<h3>Corrigé du professeur</h3><small>${q.id==='53d'?'Extrait original · A2025, exercice 3d':'Reformulation'}</small></div>${feedback}
  ${q.note?`<aside>${icon('triangle-alert',21)}${q.note}</aside>`:''}
- ${q.id==='53d'?img('53d','Schéma original du professeur · Graphe, dual et plan de masse','original53')+dual53.markup():rich(q.answer)+`
+ ${q.id==='53d'?img('53d','Schéma original du professeur · Graphe, dual et plan de masse','original53')+buildDual.markup():rich(q.answer)+`
  <details ${q.id==='32a'||q.note?'open':''}><summary>Voir l’extrait original · A${q.ex.year}, exercice ${q.ex.n}${q.letter}</summary>${img(q.id)}${extra?img(q.id+'2'):''}</details>`}
  <div class="evaluate"><strong>Ton évaluation</strong><div>${act('retry',icon('rotate-ccw',16)+'À revoir','btn '+(s.status==='retry'?'retryBtn':''))}${act('ok',icon('check',18)+'Maîtrisée','btn '+(s.status==='ok'?'okBtn':''))}</div></div>`
 }
@@ -193,7 +193,10 @@ document.addEventListener('click',ev=>{
   area.hidden=!area.hidden;showLabel(!area.hidden)
   if(!area.hidden){
     area.innerHTML=answer(current)
-    if(current.id==='53d')dual53.init(area.querySelector('.dual-demo'))
+    if(current.id==='53d'){
+      buildDual.init(area.querySelector('.construction'))
+      dual53.init(area.querySelector('.cd-next .dual-demo'))
+    }
     area.scrollIntoView({block:'start'})
   }
  }
