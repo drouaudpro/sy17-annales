@@ -17,3 +17,9 @@ L’onglet Priorités compare les trois sessions fournies. Les thèmes se recoup
 Site statique HTML, CSS et JavaScript sans compilation. Ouvrir index.html ou utiliser un serveur HTTP local. La progression, les notes et les tracés restent dans le stockage local du navigateur. Les effacer ou changer de navigateur ne permet pas de les récupérer sur cet appareil.
 
 Les icônes Lucide et la police Inter sont hébergées localement. Leurs licences figurent dans assets.
+
+## Rappels de cours
+
+[Les 11 fiches](https://drouaudpro.github.io/sy17-annales/#cours) renvoient aux séances 7 à 13 et aux corrigés des annales. Chaque question a au moins un lien de révision. Les exemples interactifs et les mini-quiz sont des aides à la compréhension et n’affectent pas la progression des examens. Les rappels sur les stocks tampons et la fabrication en cloud sont tirés des corrigés 2024 et 2025.
+
+Les définitions, références, liens et schémas sont regroupés dans cours.js. Les documents PowerPoint ne sont pas publiés.

@@ -25,7 +25,7 @@ function topbar(tab){
  const n=questions.filter(pinned).length
  header.innerHTML=`<div class="wrap bar">
  ${go(year,'<img width="38" height="38" src="assets/logo.svg" alt="">SY17','logo')}
- <nav>${[['annales','book-open','Annales'],['priorites','target','Priorités'],['revoir','bookmark','À revoir']].map(([k,i,l])=>go(k==='annales'?year:k,icon(i,19)+l+(k==='revoir'&&n?`<small>${n}</small>`:''),k===tab?'active':'')).join('')}</nav>
+ <nav>${[['annales','book-open','Annales'],['cours','notebook-text','Cours'],['priorites','target','Priorités'],['revoir','bookmark','À revoir']].map(([k,i,l])=>go(k==='annales'?year:k,icon(i,19)+l+(k==='revoir'&&n?`<small>${n}</small>`:''),k===tab?'active':'')).join('')}</nav>
  <div class="tools">${act('progress',`<span class="ring" style="--pct:${total(questions)}%"></span><b>${done(questions)}</b> / 44`,'score','Voir ma progression')}${act('theme',icon(state.dark?'sun':'moon',20),'plain',state.dark?'Mode clair':'Mode sombre')}</div></div>`
  warning()
 }
@@ -124,6 +124,7 @@ function question(q){
  <div class="qhead"><span class="over">Question ${e.n}${q.letter} ${q.points?' · '+q.points+' pt'+(q.points>1?'s':''):''}</span>
  ${act('pin',icon('bookmark',21),'plain '+(s.pin?'pinned':''),s.pin?'Retirer le marque-page':'Enregistrer pour réviser')}</div>
  <h2>${q.title}</h2><p class="ask">${q.ask}</p>
+ ${related(q)}
  ${q.num!==null?`<label class="number">Résultat <input id="value" type="text" inputmode="decimal" autocomplete="off" placeholder="…" value="${esc(s.value)}">${q.unit}</label>`:''}
  <div class="draft"><label for="draft">${q.num!==null?'Ton calcul':'Ta réponse'}</label>${act('draw',icon('pencil',16)+'Croquis','link')}</div>
  <textarea id="draft" placeholder="Écris ici ton raisonnement…" rows="4">${esc(s.draft)}</textarea>
@@ -182,8 +183,7 @@ document.addEventListener('click',ev=>{
   document.querySelector(`[data-act="${a}"]`)?.focus({preventScroll:true})
  }
  if(a==='close')zoom.close()
- if(!current)return
- const s=get(current.id),area=document.querySelector('#answer')
+ const s=current&&get(current.id),area=document.querySelector('#answer')
  if(a==='pin'){
   s.pin=!s.pin;save();topbar('annales')
   b.classList.toggle('pinned',s.pin);b.title=s.pin?'Retirer le marque-page':'Enregistrer pour réviser';b.setAttribute('aria-label',b.title)
@@ -217,8 +217,10 @@ function route(){
  if(current)year=current.ex.year
  state.year=year;save();draw=false
  if(zoom.open)zoom.close()
- topbar(['revoir','priorites','progression'].includes(path)?path:'annales')
- if(current)question(current)
+ const inCourse=path==='cours'||path.startsWith('cours/')
+ topbar(inCourse?'cours':['revoir','priorites','progression'].includes(path)?path:'annales')
+ if(inCourse)courses(path)
+ else if(current)question(current)
  else if(path==='revoir')review()
  else if(path==='priorites')priorities()
  else if(path==='progression')progress()
