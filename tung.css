@@ -1,0 +1,14 @@
+.tung-button{margin-right:-10px}
+.tung-button span{width:24px;height:28px;overflow:hidden;border-radius:0 0 45% 45%;transform:rotate(-10deg);transition:transform .2s}
+.tung-button img{width:100%;display:block}
+.tung-button:hover span,.tung-button:focus-visible span{transform:rotate(12deg) translateY(-2px)}
+.tung-stage{position:fixed;display:block;pointer-events:none;z-index:4;border:0;margin:0;background:none;border-radius:0;touch-action:auto}
+.year img{transition:transform .25s,opacity .2s}
+.year img.tung-away{opacity:0}
+@media(min-width:761px) and (max-width:1080px){
+  header nav{position:static;transform:none;gap:clamp(6px,1.8vw,18px)}
+  header nav a{padding:0 2px;gap:6px}
+  .tools{gap:4px}.tung-button{margin-right:0}.score{padding-right:8px}
+}
+@media(max-width:400px){.tools{gap:3px}.tung-button{margin-right:0}.score{padding-right:6px}}
+@media(prefers-reduced-motion:reduce){.tung-button span{transition:none}}

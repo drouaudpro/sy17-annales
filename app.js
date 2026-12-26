@@ -26,7 +26,7 @@ function topbar(tab){
  header.innerHTML=`<div class="wrap bar">
  ${go(year,'<img width="38" height="38" src="assets/logo.svg" alt="">SY17','logo')}
  <nav>${[['annales','book-open','Annales'],['cours','notebook-text','Cours'],['priorites','target','Priorités'],['revoir','bookmark','À revoir']].map(([k,i,l])=>go(k==='annales'?year:k,icon(i,19)+l+(k==='revoir'&&n?`<small>${n}</small>`:''),k===tab?'active':'')).join('')}</nav>
- <div class="tools">${act('progress',`<span class="ring" style="--pct:${total(questions)}%"></span><b>${done(questions)}</b> / 44`,'score','Voir ma progression')}${act('theme',icon(state.dark?'sun':'moon',20),'plain',state.dark?'Mode clair':'Mode sombre')}</div></div>`
+ <div class="tools">${act('progress',`<span class="ring" style="--pct:${total(questions)}%"></span><b>${done(questions)}</b> / 44`,'score','Voir ma progression')}${act('tung','<span><img src="assets/tung.webp" alt=""></span>','plain tung-button',current?'Faire coucou à Tung':'Faire danser Tung')}${act('theme',icon(state.dark?'sun':'moon',20),'plain',state.dark?'Mode clair':'Mode sombre')}</div></div>`
  warning()
 }
 const randomBtn=()=>act('random',icon('shuffle',18)+'Question aléatoire','btn primary')
@@ -140,7 +140,7 @@ function question(q){
  canvasSetup(s)
 }
 function canvasSetup(s){
- const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
+ const canvas=document.querySelector('#drawing canvas'),ctx=canvas.getContext('2d')
  s.ink??=[]
  function mark(ev){
   const box=canvas.getBoundingClientRect()
@@ -171,6 +171,7 @@ function random(qs){
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('button[data-act]');if(!b)return
  const a=b.dataset.act
+ if(a==='tung')window.Tung?.play()
  if(a==='theme'){state.dark=!state.dark;save();document.documentElement.classList.toggle('dark',state.dark);b.innerHTML=icon(state.dark?'sun':'moon');b.title=state.dark?'Mode clair':'Mode sombre';b.setAttribute('aria-label',b.title)}
  if(a==='progress')location.hash='progression'
  if(a==='random')random(questions)
@@ -235,6 +236,7 @@ function route(){
  else home()
  document.title='SY17 · '+(current?current.title+' · '+year:main.querySelector('h1').textContent)
  window.scrollTo(0,0)
+ window.Tung?.visit(current?.id,!!main.querySelector('.years'))
  if(openDual)main.querySelector('[data-act=show]').click()
 }
 window.onhashchange=route
