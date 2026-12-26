@@ -1,5 +1,23 @@
 const main=document.querySelector('main'), header=document.querySelector('header'), zoom=document.querySelector('#zoom')
-const key='sy17-v1'
+const code=document.documentElement.dataset.subject||'SY17',legacy=code==='SY17'
+const base=legacy?'./':'../'
+const key=code.toLowerCase()+'-v1'
+const groupLabel=code==='SY40'?'Partie':'Exercice'
+const pts=n=>Number(n).toLocaleString('fr-FR')
+const ref=q=>q.ref||q.ex.n+q.letter
+const subjectList=[['SY17','Annales 2023 à 2025',''],['CL02','Conditionnement et logistique','cl02/'],['SY40','Ordonnancement en ligne','sy40/']]
+function switcher(){
+ return `<details class="subject-picker"><summary aria-label="Changer de matière, ${code}" title="Changer de matière"><img src="${base}assets/logo.svg" alt="" width="36" height="36">${code}${icon('chevron-down',16)}</summary>
+ <div><small>Changer de matière</small>${subjectList.map(([id,text,path])=>`<a href="${base}${path}" ${code===id?'aria-current="page"':''}><b>${id}</b><span>${text}</span>${code===id?icon('check',16):''}</a>`).join('')}</div></details>`
+}
+document.addEventListener('click',ev=>{
+ const picker=document.querySelector('.subject-picker[open]')
+ if(picker&&!picker.contains(ev.target))picker.open=false
+})
+document.addEventListener('keydown',ev=>{
+ const picker=document.querySelector('.subject-picker[open]')
+ if(picker&&ev.key==='Escape'){picker.open=false;picker.querySelector('summary').focus()}
+})
 let state={}, volatile=false
 try {state=JSON.parse(localStorage.getItem(key))||{}}catch{volatile=true}
 function save(){
@@ -18,15 +36,15 @@ const go=(href,text,cls='')=>`<a href="#${href}" class="${cls}">${text}</a>`
 const done=qs=>qs.filter(q=>get(q.id).status==='ok').length
 const pinned=q=>get(q.id).pin||get(q.id).status==='retry'
 const total=qs=>Math.round(done(qs)*100/qs.length)
-const years=[2025,2024,2023]
-let year=years.includes(state.year)?state.year:2025, current,expanded=new Set(),draw=false
+const years=[...new Set(exams.map(e=>e.year))].sort((a,b)=>b-a)
+let year=years.includes(state.year)?state.year:years[0], current,expanded=new Set(),draw=false
 function topbar(tab){
  document.documentElement.classList.toggle('dark',!!state.dark)
  const n=questions.filter(pinned).length
  header.innerHTML=`<div class="wrap bar">
- ${go(year,'<img width="38" height="38" src="assets/logo.svg" alt="">SY17','logo')}
- <nav>${[['annales','book-open','Annales'],['cours','notebook-text','Cours'],['priorites','target','Priorités'],['revoir','bookmark','À revoir']].map(([k,i,l])=>go(k==='annales'?year:k,icon(i,19)+l+(k==='revoir'&&n?`<small>${n}</small>`:''),k===tab?'active':'')).join('')}</nav>
- <div class="tools">${act('progress',`<span class="ring" style="--pct:${total(questions)}%"></span><b>${done(questions)}</b> / 44`,'score','Voir ma progression')}${act('tung','<span><img src="assets/tung.webp" alt=""></span><i aria-hidden="true"></i>','plain tung-button','Animations de Tung')}${act('theme',icon(state.dark?'sun':'moon',20),'plain',state.dark?'Mode clair':'Mode sombre')}</div></div>`
+ ${switcher()}
+ <nav>${[['annales','book-open','Annales'],['cours','notebook-text','Cours'],['priorites','target','Priorités'],['revoir','bookmark','À revoir']].filter(([k])=>legacy||k!=='cours').map(([k,i,l])=>go(k==='annales'?year:k,icon(i,19)+l+(k==='revoir'&&n?`<small>${n}</small>`:''),k===tab?'active':'')).join('')}</nav>
+ <div class="tools">${act('progress',`<span class="ring" style="--pct:${total(questions)}%"></span><b>${done(questions)}</b> / ${questions.length}`,'score','Voir ma progression')}${act('tung',`<span><img src="${base}assets/tung.webp" alt=""></span><i aria-hidden="true"></i>`,'plain tung-button','Animations de Tung')}${act('theme',icon(state.dark?'sun':'moon',20),'plain',state.dark?'Mode clair':'Mode sombre')}</div></div>`
  window.Tung?.syncButton()
  warning()
 }
@@ -41,18 +59,19 @@ function annual(y){
 }
 const status=q=>get(q.id).status==='ok'?icon('circle-check',18):get(q.id).status==='retry'?icon('rotate-ccw',17):icon('chevron-right',17)
 function qLink(q,full=false){
- return go(q.id,`<span class="letter">${q.letter}</span><span class="qtext">${full?`<small>Automne ${q.ex.year} · Exercice ${q.ex.n}</small>`:''}${q.title}</span>${q.points?`<small>${q.points} pt${q.points>1?'s':''}</small>`:''}${status(q)}`,'qlink '+(get(q.id).status||''))
+ return go(q.id,`<span class="letter">${q.letter}</span><span class="qtext">${full?`<small>Automne ${q.ex.year} · ${groupLabel} ${q.ex.n}</small>`:''}${q.title}</span>${q.points?`<small>${pts(q.points)} pt${q.points>1?'s':''}</small>`:''}${status(q)}`,'qlink '+(get(q.id).status||''))
 }
 function row(e){
- const cnt=done(e.qs),started=e.qs.some(q=>get(q.id).status||get(q.id).draft||get(q.id).value||get(q.id).ink?.length),open=expanded.has(e.id)
+ const cnt=done(e.qs),started=e.qs.some(q=>get(q.id).status||get(q.id).draft||get(q.id).grid||get(q.id).choice||get(q.id).value||get(q.id).ink?.length),open=expanded.has(e.id)
  return `<article class="exercise ${open?'expanded':''}"><div class="row">
  <button class="info" data-act="expand${e.id}" aria-expanded="${open}"><span class="tile ${e.icon}">${icon(e.icon,26)}</span>
- <span><span class="over">Exercice ${e.n}</span><strong>${e.title}</strong><span class="meta">${cnt?cnt+' / ':''}${e.qs.length} questions <i></i> ${e.points} points</span></span></button>
+ <span><span class="over">${groupLabel} ${e.n}</span><strong>${e.title}</strong><span class="meta">${cnt?cnt+' / ':''}${e.qs.length} questions <i></i> ${pts(e.points)} point${e.points>1?'s':''}</span></span></button>
  ${go(start(e).id,icon(cnt===e.qs.length?'rotate-ccw':'play',16)+(cnt===e.qs.length?'Refaire':started?'Reprendre':'Commencer'),'btn start')}
  ${act('expand'+e.id,icon('chevron-down',20),'plain expand',open?'Replier les questions':'Voir les questions')}</div>
  ${open?`<div class="qlist">${e.qs.map(q=>qLink(q)).join('')}</div>`:''}</article>`
 }
 function home(){
+ if(!legacy)return sessionHome()
  const list=exams.filter(e=>e.year===year)
  main.innerHTML=`<div class="intro"><div><h1>Annales d’examen</h1><p>Révise les 44 questions des examens de SY17 de 2023 à 2025.</p></div>${randomBtn()}</div>
  <div class="years">${years.map(annual).join('')}</div>
@@ -69,6 +88,7 @@ const themes=[
  ['Fabrication en cloud','cloud',['42b','51e'],'Mémorise les quatre modèles de service demandés en 2024. Pour 2025, explique en quoi la fabrication est à la fois en réseau et orientée services.','']
 ]
 function priorities(){
+ if(!legacy)return sessionPriorities()
  main.innerHTML=`<div class="intro"><div><h1>Priorités de révision</h1><p>Fréquence et barèmes observés sur les trois sujets de 2023 à 2025.</p></div></div>
  <div class="focus"><b>14 à 15<span> / 20</span></b><div><h2>Agencement et VGA</h2>Ces deux exercices cumulent 15 points en 2023, 14 en 2024 et 15 en 2025. Commence par les refaire sans le corrigé.</div></div>
  <div class="head"><h2>Thèmes récurrents</h2></div>
@@ -82,62 +102,69 @@ function review(){
 function progress(){
  const ok=done(questions),again=questions.filter(q=>get(q.id).status==='retry').length
  main.innerHTML=`<div class="intro"><div><h1>Ma progression</h1><p>Seules les questions marquées « Maîtrisée » comptent dans la progression.</p></div></div>
- <section class="panel"><div class="stats"><b>${ok}<small>Maîtrisées</small></b><b>${again}<small>À retravailler</small></b><b>${44-ok-again}<small>Sans évaluation</small></b></div>
- ${exams.map(e=>go(start(e).id,`<small>${e.year} · Ex. ${e.n}</small><span class="qtext">${e.title}</span>${done(e.qs)} / ${e.qs.length}${icon('chevron-right',16)}`,'qlink')).join('')}</section>
+ <section class="panel"><div class="stats"><b>${ok}<small>Maîtrisées</small></b><b>${again}<small>À retravailler</small></b><b>${questions.length-ok-again}<small>Sans évaluation</small></b></div>
+ ${exams.map(e=>go(start(e).id,`<small>${e.year} · ${groupLabel} ${e.n}</small><span class="qtext">${e.title}</span>${done(e.qs)} / ${e.qs.length}${icon('chevron-right',16)}`,'qlink')).join('')}</section>
  <p>Tes brouillons, croquis et évaluations sont conservés dans ce navigateur sur cet appareil.</p>${act('reset','Réinitialiser mes révisions','btn')}`
 }
 
 function table(s){
  return `<div class="scroll"><table>${s.split(';').map((r,i)=>'<tr>'+r.split('|').map((v,j)=>i&&j?`<td>${v}</td>`:`<th>${v}</th>`).join('')+'</tr>').join('')}</table></div>`
 }
-const img=(id,label='Extrait du corrigé',cls='')=>`<button class="image ${cls}" data-act="zoom${id}" title="Agrandir"><img alt="${label}" src="${id==='52'?'assets/guidage.svg':'extraits/'+id+'.png'}">${icon('zoom-in',18)}</button>`
+const img=(id,label='Extrait du corrigé',cls='')=>`<button class="image ${cls}" data-act="zoom${id}" title="Agrandir"><img alt="${label}" src="${base}${id==='52'?'assets/guidage.svg':'extraits/'+id+'.png'}">${icon('zoom-in',18)}</button>`
 function rich(s){
  return s.split('\n').map(l=>l[0]==='#'?table(l.slice(1)):l[0]==='@'?img(l.slice(1),'Schéma ou notation du corrigé'):l[0]==='='?`<div class="math">${l.slice(1)}</div>`:`<p>${l}</p>`).join('')
 }
 function answer(q){
  const s=get(q.id)
- const extra=['33e','52b','53f'].includes(q.id)
+ const extra=['33e','52b','53f'].includes(q.id)?q.id+'2':q.extra
  const v=String(s.value||'').trim().replace(/\s/g,'').replace(',','.')
- let feedback=''
+ let feedback=q.choices?feedbackChoice(q,s):''
  if(v&&q.num!==null){
    const valid=(q.id==='51a'||!v.endsWith('%'))&&/^\d*\.?\d+%?$/.test(v)
    const result=Number(v.replace('%',''))/(v.endsWith('%')?100:1)
    const correct=valid&&Math.abs(q.num-result)<(q.id==='51a'?0.00005:1e-8)
    feedback=`<div class="feedback ${correct?'good':''}">${correct?'Résultat conforme au corrigé.':valid?'Ta valeur diffère du corrigé. Vérifie le calcul et les unités.':'Saisis uniquement la valeur numérique dans le champ de résultat.'}</div>`
  }
- return `<div class="answerhead">${icon('book-open')}<h3>Corrigé du professeur</h3><small>${q.id==='53d'?'Extrait original · A2025, exercice 3d':'Reformulation'}</small></div>${feedback}
+ return `<div class="answerhead">${icon('book-open')}<h3>${legacy?'Corrigé du professeur':'Corrigé de l’annale'}</h3><small>${q.id==='53d'?'Extrait original · A2025, exercice 3d':'Reformulation'}</small></div>${feedback}
  ${q.note?`<aside>${icon('triangle-alert',21)}${q.note}</aside>`:''}
- ${q.id==='53d'?img('53d','Schéma original du professeur · Graphe, dual et plan de masse','original53')+buildDual.markup():rich(q.answer)+`
- <details ${q.id==='32a'||q.note?'open':''}><summary>Voir l’extrait original · A${q.ex.year}, exercice ${q.ex.n}${q.letter}</summary>${img(q.id)}${extra?img(q.id+'2'):''}</details>`}
+ ${q.id==='53d'?img('53d','Schéma original du professeur · Graphe, dual et plan de masse','original53')+buildDual.markup():rich(q.answer)+(legacy?'':chartHTML(q))+`
+ <details ${q.id==='32a'||q.note?'open':''}><summary>Voir l’extrait original · A${q.ex.year}, question ${ref(q)}</summary>${img(q.id)}${extra?img(extra):''}</details>`}
  <div class="evaluate"><strong>Ton évaluation</strong><div>${act('retry',icon('rotate-ccw',16)+'À revoir','btn '+(s.status==='retry'?'retryBtn':''))}${act('ok',icon('check',18)+'Maîtrisée','btn '+(s.status==='ok'?'okBtn':''))}</div></div>`
 }
 function question(q){
  const {ex:e,id}=q, s=get(id), index=questions.indexOf(q),next=questions[index+1],prev=questions[index-1]
- const context=!['51c','51d','51e','42a','42b'].includes(id)
+ const context=!!e.body&&!['51c','51d','51e','42a','42b'].includes(id)
  const first=e.qs[0]===q
- main.innerHTML=`<div class="crumb">${go(year,icon('chevron-left',17)+'Annales','link')}<span>/</span>Automne ${year}<span>/</span>Exercice ${e.n}</div>
- <div class="workspace"><aside class="side panel"><small>Exercice ${e.n} · ${e.points} points</small><h3>${e.title}</h3>
+ main.innerHTML=`<div class="crumb">${go(year,icon('chevron-left',17)+'Annales','link')}<span>/</span>Automne ${year}<span>/</span>${groupLabel} ${e.n}</div>
+ <div class="workspace"><aside class="side panel"><small>${groupLabel} ${e.n} · ${pts(e.points)} point${e.points>1?'s':''}</small><h3>${e.title}</h3>
  ${e.qs.map(x=>go(x.id,`<span class="letter">${x.letter}</span>${x.title}${get(x.id).status?status(x):''}`,'sidelink '+(q===x?'selected ':'')+(get(x.id).status||''))).join('')}
  <div class="meter"><div><span style="width:${total(e.qs)}%"></span></div>${done(e.qs)} / ${e.qs.length}</div></aside>
  <div class="work"><div class="mobileqs">${e.qs.map(x=>go(x.id,x.letter,q===x?'selected':'')).join('')}</div>
- ${context?`<details class="context panel" ${e.figure||first?'open':''}><summary>Données de l’exercice</summary><p>${e.body}</p>${e.table?table(e.table):''}${e.figure?img(e.id,e.figure):''}</details>`:''}
+ ${context?`<details class="context panel" ${e.figure||first||!legacy&&!q.choices?'open':''}><summary>Données de l’exercice</summary>${legacy?`<p>${e.body}</p>`:rich(e.body)}${e.table?table(e.table):''}${e.figure?img(e.id,e.figure):''}</details>`:''}
  <section class="panel problem">
- <div class="qhead"><span class="over">Question ${e.n}${q.letter} ${q.points?' · '+q.points+' pt'+(q.points>1?'s':''):''}</span>
+ <div class="qhead"><span class="over">Question ${ref(q)} ${q.points?' · '+q.points+' pt'+(q.points>1?'s':''):''}</span>
  ${act('pin',icon('bookmark',21),'plain '+(s.pin?'pinned':''),s.pin?'Retirer le marque-page':'Enregistrer pour réviser')}</div>
  <h2>${q.title}</h2><p class="ask">${q.ask}</p>
- ${related(q)}
- ${q.num!==null?`<label class="number">Résultat <input id="value" type="text" inputmode="decimal" autocomplete="off" placeholder="…" value="${esc(s.value)}">${q.unit}</label>`:''}
- <div class="draft"><label for="draft">${q.num!==null?'Ton calcul':'Ta réponse'}</label>${act('draw',icon('pencil',16)+'Croquis','link')}</div>
+ ${legacy?related(q):(q.matrix?incompatibilities(q.matrix):'')+optionsHTML(q,s)+gridHTML(q,s)}
+ ${q.num!==null?`<label class="number">Résultat <input id="value" type="text" inputmode="decimal" autocomplete="off" placeholder="…" value="${esc(s.value)}">${q.unit||''}</label>`:''}
+ <div class="draft"><label for="draft">${q.choices?'Ta justification':q.num!==null?'Ton calcul':'Ta réponse'}</label>${act('draw',icon('pencil',16)+'Croquis','link')}</div>
  <textarea id="draft" placeholder="Écris ici ton raisonnement…" rows="4">${esc(s.draft)}</textarea>
- <section id="drawing" ${s.ink?.length?'':'hidden'}><canvas width="1000" height="500" aria-label="Brouillon de dessin"></canvas><div>${act('undo',icon('undo-2',16)+'Annuler','link')}${act('clear',icon('eraser',16)+'Effacer','link')}</div></section>
- <div class="actions">${act('show',icon('eye',18)+(q.num!==null?'Vérifier et voir le corrigé':'Voir le corrigé'),'btn primary')}</div>
+ <section id="drawing" ${s.ink?.length||q.truck||q.gantt?'':'hidden'}><canvas width="1000" height="500" aria-label="Brouillon de dessin"></canvas><div>${act('undo',icon('undo-2',16)+'Annuler','link')}${act('clear',icon('eraser',16)+'Effacer','link')}</div></section>
+ <div class="actions">${act('show',icon('eye',18)+(q.num!==null||q.choices?'Vérifier et voir le corrigé':'Voir le corrigé'),'btn primary')}</div>
  <section id="answer" hidden></section>
  </section>
- <div class="between">${prev&&prev.ex.year===year?go(prev.id,'Précédente','btn'):'<span></span>'}${next&&next.ex.year===year?go(next.id,next.ex===e?'Question suivante':'Exercice suivant','btn'):go('progression','Voir mon bilan','btn primary')}</div>
+ <div class="between">${prev&&prev.ex.year===year?go(prev.id,'Précédente','btn'):'<span></span>'}${next&&next.ex.year===year?go(next.id,next.ex===e?'Question suivante':code==='SY40'?'Partie suivante':'Exercice suivant','btn'):go('progression','Voir mon bilan','btn primary')}</div>
  </div></div>`
+ const selected=main.querySelector('.mobileqs .selected')
+ if(selected?.offsetWidth)selected.parentElement.scrollLeft=selected.offsetLeft-selected.parentElement.offsetWidth/2
  const hide=()=>{document.querySelector('#answer').hidden=true;showLabel(false)}
- document.querySelector('#draft').oninput=ev=>{s.draft=ev.target.value;save()}
+ document.querySelector('#draft').oninput=ev=>{s.draft=ev.target.value;save();if(q.choices)hide()}
  if(q.num!==null)document.querySelector('#value').oninput=ev=>{s.value=ev.target.value;save();hide()}
+ if(!legacy){
+  state.recent=id;save()
+  for(const field of main.querySelectorAll('input[name=choice]'))field.onchange=()=>{s.choice=field.value;save();hide()}
+  for(const field of main.querySelectorAll('[data-cell]'))field.oninput=()=>{(s.grid??={})[field.dataset.cell]=field.value;save();hide()}
+ }
  canvasSetup(s)
 }
 function canvasSetup(s){
@@ -149,6 +176,7 @@ function canvasSetup(s){
  }
  function paint(){
   ctx.clearRect(0,0,1000,500);ctx.lineWidth=4;ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#193b88'
+  if(current.truck||current.gantt)drawAxes(ctx,current.truck)
   for(const path of s.ink){
    ctx.beginPath();ctx.moveTo(...path[0]);for(const p of path)ctx.lineTo(...p);ctx.stroke()
   }
@@ -162,7 +190,7 @@ function canvasSetup(s){
 }
 function showLabel(open){
  const b=document.querySelector('[data-act=show]')
- b.innerHTML=icon(open?'eye-off':'eye',18)+(open?'Masquer le corrigé':current.num!==null?'Vérifier et voir le corrigé':'Voir le corrigé')
+ b.innerHTML=icon(open?'eye-off':'eye',18)+(open?'Masquer le corrigé':current.num!==null||current.choices?'Vérifier et voir le corrigé':'Voir le corrigé')
  b.setAttribute('aria-expanded',open)
 }
 function random(qs){
@@ -177,7 +205,7 @@ document.addEventListener('click',ev=>{
  if(a==='progress')location.hash='progression'
  if(a==='random')random(questions)
  if(a==='review')random(questions.filter(pinned))
- if(a==='reset'&&confirm('Supprimer toutes les réponses, les croquis et la progression sur cet appareil ?')){state={dark:state.dark};save();route()}
+ if(a==='reset'&&confirm('Supprimer les réponses, croquis et la progression de '+code+' sur cet appareil ?')){state={dark:state.dark};save();route()}
  if(a.startsWith('expand')){
   const ids=a==='expandAll'?exams.filter(e=>e.year===year).map(e=>e.id):[a.slice(6)]
   const close=ids.every(id=>expanded.has(id))
@@ -221,13 +249,13 @@ document.addEventListener('click',ev=>{
 zoom.onclick=e=>{if(e.target===zoom)zoom.close()}
 function route(){
  const path=location.hash.slice(1)
- const openDual=path==='53d/corrige'
+ const openDual=legacy&&path==='53d/corrige'
  current=lookup(openDual?'53d':path)
  if(years.includes(Number(path)))year=Number(path)
  if(current)year=current.ex.year
  state.year=year;save();draw=false
  if(zoom.open)zoom.close()
- const inCourse=path==='cours'||path.startsWith('cours/')
+ const inCourse=legacy&&(path==='cours'||path.startsWith('cours/'))
  topbar(inCourse?'cours':['revoir','priorites','progression'].includes(path)?path:'annales')
  if(inCourse)courses(path)
  else if(current)question(current)
@@ -235,9 +263,9 @@ function route(){
  else if(path==='priorites')priorities()
  else if(path==='progression')progress()
  else home()
- document.title='SY17 · '+(current?current.title+' · '+year:main.querySelector('h1').textContent)
+ document.title=code+' · '+(current?current.title+' · '+year:main.querySelector('h1').textContent)
  window.scrollTo(0,0)
- window.Tung?.visit(current?.id,!!main.querySelector('.years'))
+ window.Tung?.visit(current?.id,!!main.querySelector('.years,.sitting'))
  if(openDual)main.querySelector('[data-act=show]').click()
 }
 window.onhashchange=route
