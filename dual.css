@@ -1,0 +1,58 @@
+.dual-demo{margin:22px 0;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
+.dual-title .over{color:var(--blue)}
+.dual-title h3{margin:3px 0 16px;font-size:1.26rem;letter-spacing:-.03em}
+.dual-steps,.dual-pairs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.dual-steps button,.dual-pairs button{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:9px;padding:8px 3px;color:var(--muted);font-size:.875rem;line-height:1.35;font-weight:600;min-width:0}
+.dual-steps button:hover,.dual-pairs button:hover{background:var(--wash);color:var(--blue)}
+.dual-steps span{display:inline-grid;place-items:center;min-width:22px;min-height:22px;border-radius:50%;background:var(--line);font-size:.8rem}
+.dual-steps button[aria-pressed=true]{color:var(--blue);background:var(--wash);box-shadow:inset 0 0 0 1px var(--blue)}
+.dual-steps button[aria-pressed=true] span{background:#245ee8;color:#fff}
+.dual-scene{border:1px solid var(--line);background:var(--paper);border-radius:12px;overflow:hidden;margin:12px 0}
+.dual-scene>svg{display:block;width:100%;max-height:335px;background:#fbfdff radial-gradient(#dbe4f3 .85px,transparent 1px) 0 0/16px 16px;user-select:none;touch-action:manipulation}
+.dual-scene [data-room]{cursor:pointer;transition:opacity .2s}
+.dual-scene [data-room]:hover path,.dual-scene [data-room]:focus-visible path{filter:brightness(.93)}
+.dual-scene text{font-family:Inter,system-ui,sans-serif;font-weight:720;dominant-baseline:central;text-anchor:middle;font-size:33px;fill:#152d51;pointer-events:none}
+.dual-scene [aria-pressed=true] text{fill:#073cac;text-decoration:underline}
+.dual-lines,.dual-marks{pointer-events:none}
+.dual-lines path{fill:none;stroke:#284267;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.dual-lines .dual-shell{stroke-width:3.6}
+.dual-lines path.hot{stroke:#d45408;stroke-width:8}
+.dual-marks circle{fill:white;stroke:#284267;stroke-width:2.5}
+.dual-marks text{font-size:21px;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round;font-weight:635}
+.dual-controls{display:flex;align-items:center;gap:14px;padding:10px 13px;border-top:1px solid var(--line)}
+.dual-controls input{min-width:0;flex:1;cursor:pointer;padding:0;accent-color:var(--blue);height:26px;background:none;border:0}
+.dual-play{font-size:.88rem;min-width:123px;min-height:38px;padding:8px 10px}
+.dual-controls .dual-reset{flex-shrink:0}
+.dual-caption{padding:5px 2px 3px}
+#answer .dual-caption p{font-size:.96rem;line-height:1.55;margin:5px 0 12px;color:var(--muted)}
+.dual-inspect{border-top:1px solid var(--line);padding:15px 0 0}
+.dual-inspect>div:first-child{display:flex;justify-content:space-between;align-items:center}
+.dual-all{color:var(--blue)}
+.dual-all[hidden]{display:none}
+.dual-pairs{grid-template-columns:repeat(9,1fr);margin:10px 0}
+.dual-pairs button{border:1px solid var(--line);background:var(--paper);color:var(--text);padding:8px 0}
+.dual-pairs button.hot{border-color:#e5823a;background:#fff2dc;color:#9e3e00}
+.dual-tip{font-size:.9rem;line-height:1.55;color:var(--muted)}
+.dual-demo>small{display:block;margin:14px 0 0;font-size:.8rem}
+#answer>.original53{width:100%;padding:8px}
+#answer>.original53 img{width:100%}
+@media(min-width:921px) and (max-width:1070px), (max-width:680px){
+ .dual-demo{padding:13px;margin:18px -5px}
+ .dual-steps button{flex-direction:column;font-size:.83rem;gap:4px}
+ .dual-pairs{grid-template-columns:repeat(5,1fr)}
+}
+@media(max-width:500px){
+ .dual-demo{padding:11px 9px;margin:18px -10px}
+ .dual-title h3{font-size:1.13rem}
+ .dual-steps{gap:2px}.dual-steps button{font-size:.78rem;padding:6px 0}
+ .dual-controls{gap:6px;padding:8px 5px}
+ .dual-controls .dual-play{font-size:.82rem;min-width:92px;gap:4px;padding:7px 5px}
+ .dual-controls .dual-play svg{width:12px}
+ .dual-reset{width:32px}
+ .dual-scene>svg{min-height:0}
+ .dual-marks text{font-size:23px}
+ .dual-scene [data-room] text{font-size:35px}
+}
+@media(prefers-reduced-motion:reduce){.dual-scene [data-room]{transition:none}}
+.context img[src="extraits/53.png"]{aspect-ratio:390/125}
+.original53 img{aspect-ratio:1664/412}

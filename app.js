@@ -89,7 +89,7 @@ function progress(){
 function table(s){
  return `<div class="scroll"><table>${s.split(';').map((r,i)=>'<tr>'+r.split('|').map((v,j)=>i&&j?`<td>${v}</td>`:`<th>${v}</th>`).join('')+'</tr>').join('')}</table></div>`
 }
-const img=(id,label='Extrait du corrigé')=>`<button class="image" data-act="zoom${id}" title="Agrandir"><img alt="${label}" src="${id==='52'?'assets/guidage.svg':'extraits/'+id+'.png'}">${icon('zoom-in',18)}</button>`
+const img=(id,label='Extrait du corrigé',cls='')=>`<button class="image ${cls}" data-act="zoom${id}" title="Agrandir"><img alt="${label}" src="${id==='52'?'assets/guidage.svg':'extraits/'+id+'.png'}">${icon('zoom-in',18)}</button>`
 function rich(s){
  return s.split('\n').map(l=>l[0]==='#'?table(l.slice(1)):l[0]==='@'?img(l.slice(1),'Schéma ou notation du corrigé'):l[0]==='='?`<div class="math">${l.slice(1)}</div>`:`<p>${l}</p>`).join('')
 }
@@ -104,10 +104,10 @@ function answer(q){
    const correct=valid&&Math.abs(q.num-result)<(q.id==='51a'?0.00005:1e-8)
    feedback=`<div class="feedback ${correct?'good':''}">${correct?'Résultat conforme au corrigé.':valid?'Ta valeur diffère du corrigé. Vérifie le calcul et les unités.':'Saisis uniquement la valeur numérique dans le champ de résultat.'}</div>`
  }
- return `<div class="answerhead">${icon('book-open')}<h3>Corrigé du professeur</h3><small>Reformulation</small></div>${feedback}
+ return `<div class="answerhead">${icon('book-open')}<h3>Corrigé du professeur</h3><small>${q.id==='53d'?'Extrait original · A2025, exercice 3d':'Reformulation'}</small></div>${feedback}
  ${q.note?`<aside>${icon('triangle-alert',21)}${q.note}</aside>`:''}
- ${rich(q.answer)}
- <details ${q.id==='32a'||q.note?'open':''}><summary>Voir l’extrait original · A${q.ex.year}, exercice ${q.ex.n}${q.letter}</summary>${img(q.id)}${extra?img(q.id+'2'):''}</details>
+ ${q.id==='53d'?img('53d','Schéma original du professeur · Graphe, dual et plan de masse','original53')+dual53.markup():rich(q.answer)+`
+ <details ${q.id==='32a'||q.note?'open':''}><summary>Voir l’extrait original · A${q.ex.year}, exercice ${q.ex.n}${q.letter}</summary>${img(q.id)}${extra?img(q.id+'2'):''}</details>`}
  <div class="evaluate"><strong>Ton évaluation</strong><div>${act('retry',icon('rotate-ccw',16)+'À revoir','btn '+(s.status==='retry'?'retryBtn':''))}${act('ok',icon('check',18)+'Maîtrisée','btn '+(s.status==='ok'?'okBtn':''))}</div></div>`
 }
 function question(q){
@@ -191,7 +191,11 @@ document.addEventListener('click',ev=>{
  if(a==='draw'){let box=document.querySelector('#drawing');box.hidden=!box.hidden;if(!box.hidden)box.scrollIntoView({block:'nearest'})}
  if(a==='show'){
   area.hidden=!area.hidden;showLabel(!area.hidden)
-  if(!area.hidden){area.innerHTML=answer(current);area.scrollIntoView({block:'start'})}
+  if(!area.hidden){
+    area.innerHTML=answer(current)
+    if(current.id==='53d')dual53.init(area.querySelector('.dual-demo'))
+    area.scrollIntoView({block:'start'})
+  }
  }
  if(a==='ok'||a==='retry'){
   s.status=s.status===a?null:a
@@ -212,7 +216,8 @@ document.addEventListener('click',ev=>{
 zoom.onclick=e=>{if(e.target===zoom)zoom.close()}
 function route(){
  const path=location.hash.slice(1)
- current=lookup(path)
+ const openDual=path==='53d/corrige'
+ current=lookup(openDual?'53d':path)
  if(years.includes(Number(path)))year=Number(path)
  if(current)year=current.ex.year
  state.year=year;save();draw=false
@@ -227,6 +232,7 @@ function route(){
  else home()
  document.title='SY17 · '+(current?current.title+' · '+year:main.querySelector('h1').textContent)
  window.scrollTo(0,0)
+ if(openDual)main.querySelector('[data-act=show]').click()
 }
 window.onhashchange=route
 route()
