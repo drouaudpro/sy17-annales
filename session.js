@@ -49,6 +49,7 @@ function sessionHome(){
  const next=qs.find(q=>q.id===state.recent&&get(q.id).status!=='ok')||qs.find(q=>get(q.id).status!=='ok')||qs[0]
  main.innerHTML=`<div class="intro"><div><h1>Annales d’examen</h1><p>${s.title}</p></div>${randomBtn()}</div>
  ${sessions.length>1?`<div class="refs">${sessions.map(x=>go(x.year,'Automne '+x.year,'btn '+(x===s?'primary':''))).join('')}</div>`:''}
+ ${code==='SY40'?go('classification',icon('chart-no-axes-column',25)+'<div><strong>Classification et analyse de données</strong><small>Ateliers interactifs · Sorties R · Questions des finaux</small></div>'+icon('chevron-right'),'class-entry'):''}
  <section class="sitting"><div><span class="over">${s.code} · ${s.kind}</span><h2>Automne ${year}</h2>
  <div class="meta">${icon('clock-3',16)}${s.duration} <i></i> ${s.parts.length} parties <i></i> ${qs.length} questions</div>
  <div class="meter"><div><span style="width:${total(qs)}%"></span></div>${done(qs)} / ${qs.length} maîtrisées</div>
@@ -61,7 +62,8 @@ function sessionHome(){
 function sessionPriorities(){
  const s=sitting()
  main.innerHTML=`<div class="intro"><div><h1>Priorités de révision</h1><p>${s.kind} · Automne ${year}. </p></div></div>
- <div class="focus"><div><h2>Le barème du sujet</h2><p>${s.info} Les priorités suivent les points indiqués dans le sujet. Avec une seule annale, on ne peut pas mesurer la fréquence des thèmes.</p></div></div>
+ ${code==='SY40'?go('classification','<div><strong>Classification · Trois sujets</strong><small>Travaille d’abord la préparation, l’ACP et les matrices. Pour A24, entraîne-toi aussi à commenter les figures R.</small></div>'+icon('chevron-right'),'class-entry'):''}
+ <div class="focus"><div><h2>Le barème du sujet</h2><p>${s.info} Les priorités suivent les points indiqués dans le sujet. Ce barème porte uniquement sur cette session.</p></div></div>
  <section class="rows">${s.parts.map(([title,points,tip],i)=>{
   const list=exams.filter(e=>e.year===year&&Number(e.n.split('.')[0])===i+1)
   return `<article class="topic"><div class="topichead"><span class="tile ${list[0].icon}">${icon(list[0].icon,23)}</span><h3>${title}</h3><span class="freq">${points} pts</span></div><p>${tip}</p><div class="refs">${list.map(e=>go(start(e).id,`${s.code==='SY40'?'Partie':'Exercice'} ${e.n} · ${pts(e.points)} pt${e.points>1?'s':''}`,'btn')).join('')}</div></article>`

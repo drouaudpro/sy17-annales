@@ -5,7 +5,7 @@ const key=code.toLowerCase()+'-v1'
 const groupLabel=code==='SY40'?'Partie':'Exercice'
 const pts=n=>Number(n).toLocaleString('fr-FR')
 const ref=q=>q.ref||q.ex.n+q.letter
-const subjectList=[['SY17','Annales 2023 à 2025',''],['CL02','Conditionnement et logistique','cl02/'],['SY40','Ordonnancement en ligne','sy40/']]
+const subjectList=[['SY17','Annales 2023 à 2025',''],['CL02','Conditionnement et logistique','cl02/'],['SY40','Ordonnancement et classification','sy40/']]
 function switcher(){
  return `<details class="subject-picker"><summary aria-label="Changer de matière, ${code}" title="Changer de matière"><img src="${base}assets/logo.svg" alt="" width="36" height="36">${code}${icon('chevron-down',16)}</summary>
  <div><small>Changer de matière</small>${subjectList.map(([id,text,path])=>`<a href="${base}${path}" ${code===id?'aria-current="page"':''}><b>${id}</b><span>${text}</span>${code===id?icon('check',16):''}</a>`).join('')}</div></details>`
@@ -38,13 +38,14 @@ const pinned=q=>get(q.id).pin||get(q.id).status==='retry'
 const total=qs=>Math.round(done(qs)*100/qs.length)
 const years=[...new Set(exams.map(e=>e.year))].sort((a,b)=>b-a)
 let year=years.includes(state.year)?state.year:years[0], current,expanded=new Set(),draw=false
+const courseOverview=()=>code==='SY40'&&typeof classification!=='undefined'?classification.overview():{done:0,retry:0,all:0,todo:'',summary:''}
 function topbar(tab){
  document.documentElement.classList.toggle('dark',!!state.dark)
- const n=questions.filter(pinned).length
+ const c=courseOverview(),n=questions.filter(pinned).length+c.retry,ok=done(questions)+c.done,count=questions.length+c.all
  header.innerHTML=`<div class="wrap bar">
  ${switcher()}
- <nav>${[['annales','book-open','Annales'],['cours','notebook-text','Cours'],['priorites','target','Priorités'],['revoir','bookmark','À revoir']].filter(([k])=>legacy||k!=='cours').map(([k,i,l])=>go(k==='annales'?year:k,icon(i,19)+l+(k==='revoir'&&n?`<small>${n}</small>`:''),k===tab?'active':'')).join('')}</nav>
- <div class="tools">${act('progress',`<span class="ring" style="--pct:${total(questions)}%"></span><b>${done(questions)}</b> / ${questions.length}`,'score','Voir ma progression')}${act('tung',`<span><img src="${base}assets/tung.webp" alt=""></span><i aria-hidden="true"></i>`,'plain tung-button','Animations de Tung')}${act('theme',icon(state.dark?'sun':'moon',20),'plain',state.dark?'Mode clair':'Mode sombre')}</div></div>`
+ <nav>${[['annales','book-open','Annales'],['cours','notebook-text',code==='SY40'?'Classification':'Cours'],['priorites','target','Priorités'],['revoir','bookmark','À revoir']].filter(([k])=>code!=='CL02'||k!=='cours').map(([k,i,l])=>go(k==='annales'?year:k==='cours'&&code==='SY40'?'classification':k,icon(i,19)+l+(k==='revoir'&&n?`<small>${n}</small>`:''),k===tab?'active':'')).join('')}</nav>
+ <div class="tools">${act('progress',`<span class="ring" style="--pct:${Math.round(100*ok/count)}%"></span><b>${ok}</b> / ${count}`,'score','Voir ma progression')}${act('tung',`<span><img src="${base}assets/tung.webp" alt=""></span><i aria-hidden="true"></i>`,'plain tung-button','Animations de Tung')}${act('theme',icon(state.dark?'sun':'moon',20),'plain',state.dark?'Mode clair':'Mode sombre')}</div></div>`
  window.Tung?.syncButton()
  warning()
 }
@@ -95,14 +96,16 @@ function priorities(){
  <section class="rows">${themes.map(([name,i,ids,p,t])=>`<article class="topic"><div class="topichead"><span class="tile ${i}">${icon(i,23)}</span><h3>${name}</h3><span class="freq">${new Set(ids.map(id=>id[0])).size} / 3 sessions</span></div><p>${p}</p>${t?`<p>${t}</p>`:''}<div class="refs">${ids.map(id=>go(id.length===2?id+'a':id,`202${id[0]} · Ex. ${id.slice(1)}`,'btn')).join('')}</div></article>`).join('')}</section><p class="foot">Les thèmes peuvent se recouper. Les fréquences passées ne prédisent pas le prochain examen.</p>`
 }
 function review(){
- const qs=questions.filter(pinned)
+ const qs=questions.filter(pinned),c=courseOverview()
  main.innerHTML=`<div class="intro"><div><h1>À revoir</h1><p>Retrouve tes questions enregistrées et celles à retravailler.</p></div>${qs.length?act('review',icon('shuffle',18)+'Réviser au hasard','btn primary'):''}</div>
- ${qs.length?`<section class="panel">${qs.map(q=>qLink(q,true)).join('')}</section>`:`<section class="panel empty">${icon('bookmark',38)}<h2>Aucune question à revoir</h2><p>Utilise le marque-page d’une question pour la garder ici.</p>${go(year,'Parcourir les annales','btn primary')}</section>`}`
+ ${c.todo?'<div class="study"><h2>Classification</h2>'+c.todo+'</div>':''}
+ ${qs.length?`<section class="panel">${c.todo?'<h2>Ordonnancement</h2>':''}${qs.map(q=>qLink(q,true)).join('')}</section>`:c.todo?'':`<section class="panel empty">${icon('bookmark',38)}<h2>Aucune question à revoir</h2><p>Utilise le marque-page d’une question pour la garder ici.</p>${go(year,'Parcourir les annales','btn primary')}</section>`}`
 }
 function progress(){
- const ok=done(questions),again=questions.filter(q=>get(q.id).status==='retry').length
+ const c=courseOverview(),ok=done(questions)+c.done,again=questions.filter(q=>get(q.id).status==='retry').length+c.retry
  main.innerHTML=`<div class="intro"><div><h1>Ma progression</h1><p>Seules les questions marquées « Maîtrisée » comptent dans la progression.</p></div></div>
- <section class="panel"><div class="stats"><b>${ok}<small>Maîtrisées</small></b><b>${again}<small>À retravailler</small></b><b>${questions.length-ok-again}<small>Sans évaluation</small></b></div>
+ <section class="panel"><div class="stats"><b>${ok}<small>Maîtrisées</small></b><b>${again}<small>À retravailler</small></b><b>${questions.length+c.all-ok-again}<small>Sans évaluation</small></b></div>
+ ${c.summary}
  ${exams.map(e=>go(start(e).id,`<small>${e.year} · ${groupLabel} ${e.n}</small><span class="qtext">${e.title}</span>${done(e.qs)} / ${e.qs.length}${icon('chevron-right',16)}`,'qlink')).join('')}</section>
  <p>Tes brouillons, croquis et évaluations sont conservés dans ce navigateur sur cet appareil.</p>${act('reset','Réinitialiser mes révisions','btn')}`
 }
@@ -255,9 +258,11 @@ function route(){
  if(current)year=current.ex.year
  state.year=year;save();draw=false
  if(zoom.open)zoom.close()
- const inCourse=legacy&&(path==='cours'||path.startsWith('cours/'))
+ const study=code==='SY40'&&(path==='classification'||path.startsWith('classification/'))
+ const inCourse=study||legacy&&(path==='cours'||path.startsWith('cours/'))
  topbar(inCourse?'cours':['revoir','priorites','progression'].includes(path)?path:'annales')
- if(inCourse)courses(path)
+ if(study)classification.open(path)
+ else if(inCourse)courses(path)
  else if(current)question(current)
  else if(path==='revoir')review()
  else if(path==='priorites')priorities()
